@@ -25,6 +25,7 @@ from telegram.ext import (
 
 # ✅ FIX IMPORT GIUSTO
 from telegram.error import BadRequest
+from vexa_activity import mark_use, start_reporter, stop_reporter
 
 # =========================
 # 🧠 CONTEXT UTILS (TOPIC SAFE)
@@ -430,6 +431,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         caption=caption,
         reply_markup=main_menu_keyboard()
     )
+    if not user.is_bot:
+        mark_use()
 # =========================
 # 🧠 TOPIC SAFE SENDER
 # =========================
@@ -2884,6 +2887,9 @@ async def cb_router(update, context):
             pass
         return
 
+    if data in {"menu", "go_menu", "slot", "roulette", "blackjack", "pvp"} and in_casino_topic(update) and not q.from_user.is_bot:
+        mark_use()
+
     # =====================
     # 🏠 MENU
     # =====================
@@ -3044,7 +3050,7 @@ async def error_handler(update, context):
 # 🧠 MAIN
 # =========================
 def main():
-    app = ApplicationBuilder().token(TOKEN).build()
+    app = ApplicationBuilder().token(TOKEN).post_init(start_reporter).post_shutdown(stop_reporter).build()
 
     app.add_handler(CommandHandler("casino", start))
     app.add_handler(CommandHandler("fileid", fileid))
